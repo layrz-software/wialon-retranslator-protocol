@@ -94,6 +94,9 @@ if b, ok := p.Block("avl_inputs"); ok {
 }
 ```
 
+A runnable TCP server that prints every packet it receives is in
+[`example/`](example/).
+
 ### API overview
 
 | Identifier | Purpose |
