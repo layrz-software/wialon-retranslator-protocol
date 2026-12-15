@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is
+based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0]
+
+### Added
+
+- `Framer`: `bufio.SplitFunc` that splits a TCP stream into whole frames, with a
+  configurable maximum frame size.
+- `Decode`: decodes a frame into a `Packet` with typed block values
+  (`Text`, `Binary`, `Int32`, `Double`, `Int64`, `Image`, `PosInfo`).
+- `Packet.Encode` plus the `NewPacket` and `Add*` builders to produce frames.
+- Typed errors that all match `ErrBadData` under `errors.Is`.
+- Fixed block name constants, bitmask `Flags`, `Ack` and `MaxBlockNameLen`.
+- Round-trip tests, fixtures and a `FuzzDecode` fuzz target.
+- Validated against a real Wialon server in both directions.
