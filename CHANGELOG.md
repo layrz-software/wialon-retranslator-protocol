@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-15
+
+### Changed
+
+- README restructured (description, requirements, documentation, company and
+  contact sections).
+- Copyright holder changed to Layrz, Inc.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
