@@ -1,7 +1,6 @@
 # wialon-retranslator-protocol
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/layrz-software/wialon-retranslator-protocol.svg)](https://pkg.go.dev/github.com/layrz-software/wialon-retranslator-protocol)
-[![CI](https://github.com/layrz-software/wialon-retranslator-protocol/actions/workflows/checks.yaml/badge.svg)](https://github.com/layrz-software/wialon-retranslator-protocol/actions/workflows/checks.yaml)
 
 A pure Go implementation of the **Wialon Retranslator** binary protocol:
 stream framing, packet decoding and packet encoding. It follows the official
@@ -201,23 +200,6 @@ The sentinels are `ErrTruncated`, `ErrBadLength`, `ErrFrameTooLarge`,
 (also matching `ErrBadData`) for packets that cannot be serialized, for example
 a NUL byte in a string or an out-of-range time. After a framing error,
 `Framer.BadData` returns the offending bytes, handy for saving a fixture.
-
-## Development
-
-```sh
-make test    # go test -race ./...
-make cover   # coverage profile, fails below 90%
-make lint    # golangci-lint run ./... (v2, see .golangci.yml)
-make fuzz    # FuzzDecode for 30 seconds
-```
-
-CI is generated with `layrz-deploy` (`make ci` regenerates it): lint and tests
-on every pull request, a 90% coverage gate and a release workflow for `vX.Y.Z`
-tags. Do not edit the generated files by hand.
-
-`FuzzDecode` checks that `Decode` never panics and that everything it accepts
-re-encodes to the same bytes. The `testdata/` fixtures are described in
-[testdata/README.md](testdata/README.md).
 
 ## Specification
 

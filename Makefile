@@ -1,17 +1,3 @@
-# >>> layrz-deploy
-# Managed by `layrz-deploy ci`. Do not edit between these markers: the block is rewritten on every run.
-.PHONY: ci self-update update-ci
-
-ci: ## Regenerate the CI workflows
-	layrz-deploy ci go-package --version go-1.27.5 --visibility public --coverage 90
-
-self-update: ## Update layrz-deploy to the latest version
-	layrz-deploy update
-
-update-ci: ## Regenerate the CI workflows (alias of ci)
-	layrz-deploy ci go-package --version go-1.27.5 --visibility public --coverage 90
-# <<< layrz-deploy
-
 .PHONY: test cover lint fuzz
 
 test: ## Run the tests with the race detector
