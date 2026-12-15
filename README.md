@@ -1,17 +1,18 @@
-# wialon-retranslator-protocol
+# Wialon Retranslator Protocol
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/layrz-software/wialon-retranslator-protocol.svg)](https://pkg.go.dev/github.com/layrz-software/wialon-retranslator-protocol)
 
-A pure Go implementation of the **Wialon Retranslator** binary protocol:
-stream framing, packet decoding and packet encoding. It follows the official
-Gurtam specification (Wialon Retranslator v1.0) and uses only the standard
-library.
+## Description
 
-It has been **validated against a real Wialon server in both directions**: real
-Wialon Retranslator traffic is decoded correctly, and packets encoded with this
-library were accepted and recorded by Wialon.
+A stdlib-only Go encoder, decoder and TCP stream framer for the Wialon Retranslator protocol (Gurtam spec v1.0). It has been validated against a real Wialon server in both directions: real Wialon Retranslator traffic is decoded correctly, and packets encoded with this library were accepted and recorded by Wialon.
 
-## Install
+## Requirements
+
+Go 1.27.5 or higher. There are no third-party dependencies.
+
+## Usage
+
+### Install
 
 ```sh
 go get github.com/layrz-software/wialon-retranslator-protocol
@@ -23,9 +24,9 @@ The module requires Go 1.27.5 or newer. The package name is `wialonretr`:
 import wialonretr "github.com/layrz-software/wialon-retranslator-protocol"
 ```
 
-## Quick start
+### Quick start
 
-### Receive packets from a TCP stream
+#### Receive packets from a TCP stream
 
 ```go
 sc := bufio.NewScanner(conn)
@@ -49,7 +50,7 @@ if err := sc.Err(); err != nil {
 }
 ```
 
-### Send a packet
+#### Send a packet
 
 ```go
 p := wialonretr.NewPacket("my-unit-ident", time.Now()).
@@ -70,7 +71,7 @@ if _, err := io.ReadFull(conn, ack); err != nil || ack[0] != wialonretr.Ack {
 }
 ```
 
-### Read positions and parameters
+#### Read positions and parameters
 
 ```go
 if pos, ok := p.Position(); ok {
@@ -93,7 +94,10 @@ if b, ok := p.Block("avl_inputs"); ok {
 }
 ```
 
-## API overview
+A runnable TCP server that prints every packet it receives is in
+[`example/`](example/).
+
+### API overview
 
 | Identifier | Purpose |
 |------------|---------|
@@ -107,7 +111,7 @@ if b, ok := p.Block("avl_inputs"); ok {
 | `Ack`, `DefaultMaxFrame`, `MaxBlockNameLen` | Constants |
 | `ErrBadData` and the specific `Err...` sentinels | Typed errors |
 
-## Wire format
+### Wire format
 
 A frame is a length header followed by the body:
 
@@ -134,7 +138,7 @@ terminated by `0x00`.
 
 The receiver answers every valid packet with the single byte `0x11` (`Ack`).
 
-## Data types
+### Data types
 
 | Type | Go type | Wire encoding |
 |------|---------|---------------|
@@ -152,7 +156,7 @@ course (0-359) as big-endian uint16, and the satellite count as one byte.
 An image block (type 6) is decoded whatever its name; `AddImage` names it
 `image`.
 
-## Fixed block names
+### Fixed block names
 
 | Constant | Name | Meaning |
 |----------|------|---------|
@@ -165,7 +169,7 @@ An image block (type 6) is decoded whatever its name; `AddImage` names it
 Any other block name is a custom parameter. Names are limited to
 `MaxBlockNameLen` (38) bytes when encoding; decoding is lenient.
 
-## Bitmask
+### Bitmask
 
 | Constant | Value | Carries |
 |----------|-------|---------|
@@ -178,7 +182,7 @@ Any other block name is a custom parameter. Names are limited to
 Unknown bits are preserved. `AddPosition` sets `FlagPosition` for you; other
 flags are set by assigning `p.Flags`.
 
-## Error handling
+### Error handling
 
 Every malformed-input error wraps `ErrBadData`:
 
@@ -201,11 +205,21 @@ The sentinels are `ErrTruncated`, `ErrBadLength`, `ErrFrameTooLarge`,
 a NUL byte in a string or an out-of-range time. After a framing error,
 `Framer.BadData` returns the offending bytes, handy for saving a fixture.
 
-## Specification
+## Documentation
 
-Official Gurtam document, Wialon Retranslator v1.0:
+The API reference is available on [pkg.go.dev](https://pkg.go.dev/github.com/layrz-software/wialon-retranslator-protocol).
+
+The protocol specification is the official Gurtam document, Wialon Retranslator v1.0:
 <https://wialon.com/hw/materials/Wialon%20Retranslator.pdf>
+
+## Who are we? / Want to work with us?
+
+**Layrz, Inc.** is leading the next industrial revolution. We build Layrz, a modular, plug & play IoT platform that helps companies and industries monitor, automate and control their operations in real time, from sensors and alerts to decisions, across Latin America, the United States and Europe.
+
+Want to build with us? Contact us at [sales@layrz.com](mailto:sales@layrz.com) or via WhatsApp at [+(507)-6979-3073](https://wa.me/50769793073?text=From%20wialon-retranslator-protocol%20repository.%20Hello).
 
 ## License
 
-[MIT](LICENSE) (c) 2026 Layrz Software
+This project is under MIT License, for more information, check out the `LICENSE`
+
+Copyright © 2026 Layrz, Inc.
