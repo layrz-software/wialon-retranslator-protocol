@@ -136,7 +136,10 @@ func decodeValue(typ byte, name string, v []byte) (Value, error) {
 	}
 }
 
-// decodeImage decodes a type 6 value: zero title, JPEG size, JPEG bytes.
+// decodeImage decodes a type 6 value: zero title, JPEG size, JPEG bytes. Real
+// Wialon senders write the size as little-endian although the official PDF says
+// big-endian, so little-endian is tried first and big-endian is accepted as a
+// fallback when only it matches the bytes present.
 func decodeImage(v []byte) (Value, error) {
 	if len(v) < imageHeaderLen {
 		return nil, fmt.Errorf("%w: image of %d bytes", ErrBadValue, len(v))
@@ -144,10 +147,12 @@ func decodeImage(v []byte) (Value, error) {
 	if binary.BigEndian.Uint64(v) != 0 {
 		return nil, fmt.Errorf("%w: image title is not zero", ErrBadValue)
 	}
-	size := binary.BigEndian.Uint32(v[8:])
+	size := binary.LittleEndian.Uint32(v[8:])
 	data := v[imageHeaderLen:]
 	if uint64(size) != uint64(len(data)) {
-		return nil, fmt.Errorf("%w: image size %d, %d bytes present", ErrBadValue, size, len(data))
+		if be := binary.BigEndian.Uint32(v[8:]); uint64(be) != uint64(len(data)) {
+			return nil, fmt.Errorf("%w: image size %d, %d bytes present", ErrBadValue, size, len(data))
+		}
 	}
 	return Image{Data: bytes.Clone(data)}, nil
 }

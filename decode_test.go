@@ -164,7 +164,7 @@ var fakeJPEG = []byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x
 func imageFrame(name string, lastTitleByte byte, data []byte, size int) []byte {
 	val := make([]byte, 8)
 	val[7] = lastTitleByte
-	val = binary.BigEndian.AppendUint32(val, uint32(size)) //nolint:gosec // test sizes are small and non-negative
+	val = binary.LittleEndian.AppendUint32(val, uint32(size)) //nolint:gosec // test sizes are small and non-negative
 	val = append(val, data...)
 	content := append([]byte{0, 6}, append([]byte(name), 0)...)
 	return blockFrame(append(content, val...))
@@ -172,6 +172,33 @@ func imageFrame(name string, lastTitleByte byte, data []byte, size int) []byte {
 
 func shortPosInfo() []byte {
 	return blockFrame(append([]byte{1, 2}, []byte("posinfo\x00abc")...))
+}
+
+// bigEndianImageFrame is imageFrame with a big-endian size field, as in the PDF.
+func bigEndianImageFrame(data []byte, size uint32) []byte {
+	val := binary.BigEndian.AppendUint32(make([]byte, 8), size)
+	val = append(val, data...)
+	return blockFrame(append(append([]byte{0, 6}, []byte("image\x00")...), val...))
+}
+
+// TestDecodeImageSizeEndianness checks little-endian is canonical, big-endian
+// is accepted as a fallback and a size matching neither is rejected.
+func TestDecodeImageSizeEndianness(t *testing.T) {
+	p, err := Decode(bigEndianImageFrame(fakeJPEG, uint32(len(fakeJPEG))))
+	if err != nil {
+		t.Fatalf("big-endian fallback: %v", err)
+	}
+	if got, ok := p.Blocks[0].Value.(Image); !ok || !bytes.Equal(got.Data, fakeJPEG) {
+		t.Fatalf("got %+v", p.Blocks[0].Value)
+	}
+	// Little-endian is canonical: the size bytes are 11 00 00 00 (not 00 00 00 11).
+	p, err = Decode(imageFrame("image", 0, fakeJPEG, len(fakeJPEG)))
+	if err != nil || !bytes.Equal(p.Blocks[0].Value.(Image).Data, fakeJPEG) {
+		t.Fatalf("little-endian: %v", err)
+	}
+	if _, err := Decode(bigEndianImageFrame(fakeJPEG, 0x01020304)); !errors.Is(err, ErrBadValue) {
+		t.Fatalf("size matching neither: %v", err)
+	}
 }
 
 // TestDecodeImageAnyName checks type 6 decodes whatever the block name is and
