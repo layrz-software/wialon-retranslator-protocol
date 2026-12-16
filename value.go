@@ -32,7 +32,9 @@ type Double float64
 type Int64 int64
 
 // Image is a data type 6 value, a JPEG image. On the wire it is an 8-byte zero
-// title (Long), the 4-byte big-endian JPEG size (Integer) and the JPEG bytes.
+// title (Long), the 4-byte little-endian JPEG size (Integer) and the JPEG bytes. The official
+// PDF says the size is big-endian, but real Wialon sends little-endian; Decode
+// accepts both, Encode writes little-endian.
 type Image struct {
 	// Data is the raw JPEG file.
 	Data []byte

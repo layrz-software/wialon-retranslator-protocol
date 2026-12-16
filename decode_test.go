@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"math"
 	"strings"
 	"testing"
 )
@@ -119,9 +120,9 @@ func TestDecodeErrors(t *testing.T) {
 		{"short posinfo", shortPosInfo(), ErrBadValue},
 		{"unterminated text", textFrame("t", []byte("abc")), ErrUnterminated},
 		{"text with trailing bytes", textFrame("t", []byte("a\x00b")), ErrTrailingData},
-		{"image non-zero title", imageFrame("image", 1, fakeJPEG, len(fakeJPEG)), ErrBadValue},
-		{"image size too big", imageFrame("image", 0, fakeJPEG, len(fakeJPEG)+1), ErrBadValue},
-		{"image size too small", imageFrame("image", 0, fakeJPEG, len(fakeJPEG)-1), ErrBadValue},
+		{"image non-zero title", imageFrame("image", 1, fakeJPEG, lenU32(len(fakeJPEG))), ErrBadValue},
+		{"image size too big", imageFrame("image", 0, fakeJPEG, lenU32(len(fakeJPEG)+1)), ErrBadValue},
+		{"image size too small", imageFrame("image", 0, fakeJPEG, lenU32(len(fakeJPEG)-1)), ErrBadValue},
 		{"image shorter than header", blockFrame(append([]byte{0, 6}, []byte("image\x00\x00\x00")...)), ErrBadValue},
 	}
 	for _, tt := range tests {
@@ -161,10 +162,10 @@ var fakeJPEG = []byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x
 
 // imageFrame builds a one-block frame with a type 6 value; lastTitleByte sets
 // the final byte of the title and size is written verbatim.
-func imageFrame(name string, lastTitleByte byte, data []byte, size int) []byte {
+func imageFrame(name string, lastTitleByte byte, data []byte, size uint32) []byte {
 	val := make([]byte, 8)
 	val[7] = lastTitleByte
-	val = binary.BigEndian.AppendUint32(val, uint32(size)) //nolint:gosec // test sizes are small and non-negative
+	val = binary.LittleEndian.AppendUint32(val, size)
 	val = append(val, data...)
 	content := append([]byte{0, 6}, append([]byte(name), 0)...)
 	return blockFrame(append(content, val...))
@@ -174,10 +175,37 @@ func shortPosInfo() []byte {
 	return blockFrame(append([]byte{1, 2}, []byte("posinfo\x00abc")...))
 }
 
+// bigEndianImageFrame is imageFrame with a big-endian size field, as in the PDF.
+func bigEndianImageFrame(data []byte, size uint32) []byte {
+	val := binary.BigEndian.AppendUint32(make([]byte, 8), size)
+	val = append(val, data...)
+	return blockFrame(append(append([]byte{0, 6}, []byte("image\x00")...), val...))
+}
+
+// TestDecodeImageSizeEndianness checks little-endian is canonical, big-endian
+// is accepted as a fallback and a size matching neither is rejected.
+func TestDecodeImageSizeEndianness(t *testing.T) {
+	p, err := Decode(bigEndianImageFrame(fakeJPEG, lenU32(len(fakeJPEG))))
+	if err != nil {
+		t.Fatalf("big-endian fallback: %v", err)
+	}
+	if got, ok := p.Blocks[0].Value.(Image); !ok || !bytes.Equal(got.Data, fakeJPEG) {
+		t.Fatalf("got %+v", p.Blocks[0].Value)
+	}
+	// Little-endian is canonical: the size bytes are 11 00 00 00 (not 00 00 00 11).
+	p, err = Decode(imageFrame("image", 0, fakeJPEG, lenU32(len(fakeJPEG))))
+	if err != nil || !bytes.Equal(p.Blocks[0].Value.(Image).Data, fakeJPEG) {
+		t.Fatalf("little-endian: %v", err)
+	}
+	if _, err := Decode(bigEndianImageFrame(fakeJPEG, 0x01020304)); !errors.Is(err, ErrBadValue) {
+		t.Fatalf("size matching neither: %v", err)
+	}
+}
+
 // TestDecodeImageAnyName checks type 6 decodes whatever the block name is and
 // that type 2 stays accepted (as Binary) on the "image" block.
 func TestDecodeImageAnyName(t *testing.T) {
-	p, err := Decode(imageFrame("photo", 0, fakeJPEG, len(fakeJPEG)))
+	p, err := Decode(imageFrame("photo", 0, fakeJPEG, lenU32(len(fakeJPEG))))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,6 +227,14 @@ func TestDecodeLongBlockName(t *testing.T) {
 	if _, err := Decode(textFrame(name, []byte("x\x00"))); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// lenU32 converts a small test length to a uint32, failing loudly on overflow.
+func lenU32(n int) uint32 {
+	if n < 0 || n > math.MaxUint32 {
+		panic("test length does not fit in a uint32")
+	}
+	return uint32(n)
 }
 
 // lenByte converts a small test length to a byte, failing loudly on overflow.

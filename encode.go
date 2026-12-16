@@ -91,8 +91,8 @@ func encodeValue(v Value) (byte, []byte, error) {
 		if int64(len(v.Data)) > math.MaxUint32 {
 			return 0, nil, fmt.Errorf("%w: image too large", ErrInvalidPacket)
 		}
-		b := make([]byte, 8, imageHeaderLen+len(v.Data))          // zero title
-		b = binary.BigEndian.AppendUint32(b, uint32(len(v.Data))) //nolint:gosec // length checked against MaxUint32 above
+		b := make([]byte, 8, imageHeaderLen+len(v.Data))             // zero title
+		b = binary.LittleEndian.AppendUint32(b, uint32(len(v.Data))) //nolint:gosec // length checked against MaxUint32 above
 		return typeImage, append(b, v.Data...), nil
 	case PosInfo:
 		b := make([]byte, 0, posInfoLen)

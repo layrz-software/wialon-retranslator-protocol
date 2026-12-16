@@ -4,7 +4,14 @@ All notable changes to this project are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.2] - 2026-12-15
+
+### Fixed
+
+- Image blocks (type 6) now use a little-endian JPEG size, as real Wialon
+  servers send, instead of the big-endian size shown in the official PDF.
+  `Decode` still accepts a big-endian size when only it matches the data, and
+  `Encode` writes little-endian.
 
 ## [1.0.1] - 2026-12-15
 
