@@ -147,7 +147,7 @@ The receiver answers every valid packet with the single byte `0x11` (`Ack`).
 | 3 int32 | `Int32` | 4 bytes, big-endian |
 | 4 double | `Double` | IEEE 754, 8 bytes, little-endian |
 | 5 int64 | `Int64` | 8 bytes, big-endian |
-| 6 image | `Image` | 8-byte zero title, 4-byte big-endian JPEG size, JPEG bytes |
+| 6 image | `Image` | 8-byte zero title, 4-byte little-endian JPEG size, JPEG bytes (the official PDF says big-endian but real Wialon sends little-endian; decoding accepts both) |
 
 The `posinfo` block is a type 2 value of 29 bytes decoded as `PosInfo`:
 longitude, latitude and altitude as little-endian float64, speed (km/h) and

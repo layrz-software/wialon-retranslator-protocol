@@ -44,7 +44,9 @@
 //	3 int32   big-endian
 //	4 double  IEEE 754, little-endian
 //	5 int64   big-endian
-//	6 image   zero title:i64be size:i32be jpeg bytes (any block name when decoding)
+//	6 image   zero title:i64be size:u32le jpeg bytes (any block name when decoding;
+//	          the PDF says size is big-endian, real Wialon sends little-endian and
+//	          Decode accepts both)
 //
 // The receiver answers every valid packet with the single byte Ack (0x11).
 //
